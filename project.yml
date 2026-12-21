@@ -20,8 +20,8 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Sources/FitnessKindMemberApp
-    resources:
       - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
     info:
       path: Resources/Info.plist
       properties:

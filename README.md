@@ -1,6 +1,6 @@
 # FitnessKind - MemberApp (iOS-Dev)
 
-> **Letzter GitHub-Upload:** Angelegt am **21. Dezember 2026** auf GitHub (`origin/main`) – Native iOS-Mitglieder-App (SwiftUI, iOS 17+, gemeinsame Firebase-/Firestore-Datenwelt `fitnessapp-c2e81`, automatisierter XCUITest-Klick-Durchlauf auf kleinem & großem iPhone-Simulator).
+> **Letzter GitHub-Upload:** Zuletzt am **21. Dezember 2026 um 17:50 Uhr (MEZ)** auf GitHub (`origin/main`) hochgeladen – **Teilweise erledigt (Native SwiftUI iOS-MemberApp gebaut & per macOS-15-Simulator-Klickdurchlauf CI `#50844983347` verifiziert: 45 Screenshots auf großem & kleinem iPhone + großer Schrift + 4 Kontaktbögen + `index.csv`/`index.json` in Google Drive `1XPYMK5vnDEAieK34aQjSyXAshO5FJjo8` hochgeladen; physischer iPhone-Test & Apple-Entwicklerkonto als offener Schritt für Erik markiert) · Rückgabe-PDF: `agent-bericht-2026-12-21-1750.pdf`** *(GitHub `FitnessKind-TogetherCoding/agent-history/pdfs/agent-bericht-2026-12-21-1750.pdf`)*.
 
 ## Architektur & Funktionsumfang (1:1 Parität zu MemberApp Android, WebApp Member & Windows Member)
 - **Gemeinsame Cloud-Datenwelt:** Direkt an das bestehende Firebase-Projekt `fitnessapp-c2e81` angebunden (keine zweite Datenwelt, keine Passwörter oder API-Schlüssel im Repo).
