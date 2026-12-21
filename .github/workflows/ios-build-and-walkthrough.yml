@@ -1,0 +1,103 @@
+name: Build iOS MemberApp & Automated Simulator Walkthrough
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ios-build-and-walkthrough:
+    name: Build & XCUITest Walkthrough (Small + Large iPhone Simulator)
+    runs-on: macos-15
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout FitnessKind - MemberApp (iOS-Dev)
+        uses: actions/checkout@v4
+
+      - name: Check Xcode & Available iOS Simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | head -n 40
+
+      - name: Install XcodeGen & Generate Xcode Project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          ls -la FitnessKindMemberApp.xcodeproj
+
+      - name: Pick Small and Large iPhone Simulators
+        id: sims
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, os
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]).decode()
+          data = json.loads(raw)["devices"]
+          iphones = []
+          for runtime, devs in data.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      iphones.append((runtime, d["name"], d["udid"]))
+          # Sort newest runtime first
+          iphones.sort(key=lambda x: x[0], reverse=True)
+          small = next((x for x in iphones if "SE" in x[1] or "mini" in x[1]), iphones[-1])
+          large = next((x for x in iphones if "Pro Max" in x[1] or "Plus" in x[1]), iphones[0])
+          print("SMALL:", small)
+          print("LARGE:", large)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"small_udid={small[2]}\n")
+              f.write(f"small_name={small[1]}\n")
+              f.write(f"large_udid={large[2]}\n")
+              f.write(f"large_name={large[1]}\n")
+          PY
+
+      - name: Build for Testing (iOS Simulator)
+        run: |
+          xcodebuild build-for-testing \
+            -project FitnessKindMemberApp.xcodeproj \
+            -scheme FitnessKindMemberApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.large_udid }}" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Run Walkthrough on Large iPhone Simulator
+        run: |
+          mkdir -p "${RUNNER_TEMP}/ios_shots"
+          xcrun simctl boot "${{ steps.sims.outputs.large_udid }}" || true
+          TEST_RUNNER_FK_IOS_SHOT_DIR="${RUNNER_TEMP}/ios_shots" \
+          TEST_RUNNER_FK_IOS_DEVICE_TAG="iPhone-Large" \
+          xcodebuild test-without-building \
+            -project FitnessKindMemberApp.xcodeproj \
+            -scheme FitnessKindMemberApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.large_udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/result-large.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Run Walkthrough on Small iPhone Simulator (Large Text / Dynamic Type)
+        run: |
+          xcrun simctl boot "${{ steps.sims.outputs.small_udid }}" || true
+          xcrun simctl ui "${{ steps.sims.outputs.small_udid }}" content_size accessibility-large || true
+          TEST_RUNNER_FK_IOS_SHOT_DIR="${RUNNER_TEMP}/ios_shots" \
+          TEST_RUNNER_FK_IOS_DEVICE_TAG="iPhone-Small-LargeText" \
+          xcodebuild test-without-building \
+            -project FitnessKindMemberApp.xcodeproj \
+            -scheme FitnessKindMemberApp \
+            -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.small_udid }}" \
+            -resultBundlePath "${RUNNER_TEMP}/result-small.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify Captured iOS Screenshots
+        run: |
+          echo "=== Captured iOS Screenshots ==="
+          find "${RUNNER_TEMP}/ios_shots" -type f | sort
+          COUNT=$(find "${RUNNER_TEMP}/ios_shots" -name "*.png" | wc -l | tr -d ' ')
+          echo "TOTAL_PNG=$COUNT"
+          test "$COUNT" -ge 15
+
+      - name: Upload iOS Simulator Screenshots Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-member-app-screenshots
+          path: ${{ runner.temp }}/ios_shots
+          retention-days: 14
