@@ -96,6 +96,7 @@ jobs:
           test "$COUNT" -ge 15
 
       - name: Upload iOS Simulator Screenshots Artifact
+        if: false # Drive-Regel (22.12.2026): Artifact-Upload abgeschaltet (500-MB-Speicher/Kosten vermeiden)
         uses: actions/upload-artifact@v4
         with:
           name: ios-member-app-screenshots
